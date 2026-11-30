@@ -1137,7 +1137,7 @@ Object.assign(store, {
   // adresses des clubs : fiches clubs de la Facturation (mot de passe commun du Comité)
   // mails de rappel déjà envoyés (table comite_rappels du site du Comité, cle « pit:<id> ») : affichés dans l'Espace Comité
   async rappels(pwd, cles){ if(DEMO || !pwd) return {}; const {data,error} = await sb.rpc("comite_rappels_lire",{pwd, p_cles:cles}); if(error) throw error; return data || {}; },
-  async rappelEnvoye(pwd, cles){ if(DEMO || !pwd) return {}; const {data,error} = await sb.rpc("comite_rappel_envoye",{pwd, p_cles:cles}); if(error) throw error; return data || {}; },
+  async rappelEnvoye(pwd, cles){ if(DEMO) return {}; if(!pwd) throw new Error("mot de passe du Comité inconnu : déconnecte-toi puis reconnecte-toi"); const {data,error} = await sb.rpc("comite_rappel_envoye",{pwd, p_cles:cles}); if(error) throw error; return data || {}; },
   async mailsClubs(pwd){
     if(DEMO) return {};
     const {data,error} = await sb.rpc("chp_admin_mails",{pwd}); if(error) throw new Error(/refus/i.test(error.message) ? "Mot de passe incorrect" : error.message); return data || {};
@@ -1213,7 +1213,7 @@ async function renderRappel(){
     <p class="muted" style="margin:4px 0 0">Mail aux clubs, avec le lien d'inscription en ligne. Le texte est proposé d'après le calendrier : tu peux le modifier avant de l'ouvrir dans Gmail.</p>
     <label for="rp-pl">Plateau</label>
     <select id="rp-pl">${avenir.map(x=>`<option value="${x.id}" ${x.id===RAP?"selected":""}>${esc(plNom(list,list.indexOf(x))+" – "+plLabel(x))}</option>`).join("")}</select>
-    ${envoi ? `<div class="banner" style="margin:12px 0 0;background:#e7f6ec;border-color:#9fd5b0;color:#11672f">✓ Mail de rappel déjà envoyé le ${esc(quand)}${envoi.nb>1?` (${envoi.nb} envois)`:""}.</div>` : `<div class="banner" style="margin:12px 0 0">Le mail de rappel de ce plateau n'a pas encore été envoyé.</div>`}
+    ${envoi ? `<div class="banner" style="margin:12px 0 0;background:#e7f6ec;border-color:#9fd5b0;color:#11672f">✓ Mail de rappel déjà envoyé le ${esc(quand)}${envoi.nb>1?` (${envoi.nb} envois)`:""}.</div>` : `<div class="banner" style="margin:12px 0 0">Le mail de rappel de ce plateau n'a pas encore été envoyé. <button class="ghost small" id="rp-fait" style="margin-left:6px">Déjà envoyé : le marquer comme envoyé</button></div>`}
     ${manque.length?`<div class="banner" style="margin:12px 0 0">Il manque ${esc(manque.join(", "))} pour ce plateau : complète l'onglet « Calendrier » avant d'envoyer le rappel.</div>`:""}
     ${plOpen(p)?"":`<div class="banner" style="margin:12px 0 0">Les inscriptions en ligne ne sont pas ouvertes pour ce plateau (date limite absente ou dépassée).</div>`}
     <label>Destinataires en Cci (${auto.length} adresse${auto.length>1?"s":""} : ${clubsFac?"tous les clubs du Comité (fiches de la Facturation), ":""}contacts des inscriptions de la saison et clubs organisateurs)</label>
@@ -1233,6 +1233,7 @@ async function renderRappel(){
   const tous = () => adresses(auto.concat($("#rp-extra").value));
   $("#rp-pl").onchange = e => { RAP = +e.target.value; renderRappel(); };
   $("#rp-extra").oninput = () => loc.set("pit_rappel_extra", $("#rp-extra").value);
+  if($("#rp-fait")) $("#rp-fait").onclick = async () => { try{ await store.rappelEnvoye(store.adminPwd(), ["pit:"+p.id]); setSave("ok","✓ Rappel noté comme envoyé"); renderRappel(); }catch(e){ setSave("err","⚠ "+e.message); } };
   $("#rp-clubs").onclick = async () => {
     const pwd = store.adminPwd() || ($("#rp-pwd")?$("#rp-pwd").value:""); if(!pwd){ $("#rp-pwd")?.focus(); setSave("err","Saisis le mot de passe du Comité"); return; }
     setSave("wait","Chargement des adresses…");
