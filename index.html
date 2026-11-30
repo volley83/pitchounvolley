@@ -135,6 +135,8 @@ footer a{color:var(--muted)}
 .info-grid .card h3{margin:0 0 8px;font:800 20px/1.1 "Baloo 2",system-ui,sans-serif;color:var(--brand)}
 .info-grid ul{margin:0;padding-left:18px}.info-grid li{margin:4px 0}
 .info-grid p{margin:6px 0}
+.depart-exc{background:#fff6e0;border:1px solid #f1d38a;color:#5a3d00;border-radius:10px;padding:10px 12px;margin-top:10px;font-size:14.5px}
+.depart-exc ul{margin:6px 0}
 .src{font-size:12px;color:var(--muted);text-align:center;margin:10px 0 0}
 @media (max-width:640px){
   .ptabs{display:grid!important;grid-template-columns:1fr 1fr}
@@ -316,7 +318,8 @@ dialog input{width:100%}
     <div class="ptabs">
       <button class="tab on" data-p="live">🏐 Classement</button>
       <button class="tab" data-p="cal">📅 Calendrier &amp; inscriptions</button>
-      <button class="tab" data-p="niv">🎨 Les niveaux</button>
+      <button class="tab" data-p="niv">🎨 Les niveaux de jeu</button>
+      <button class="tab" data-p="reg">📋 Règlement</button>
       <button class="tab" data-p="hist">📚 Historique</button>
       <a class="tab orga-link" href="#organisateur">🔑 Espace organisateur</a>
     </div>
@@ -329,6 +332,7 @@ dialog input{width:100%}
     </div>
     <div id="pv-cal" class="hide"></div>
     <div id="pv-niv" class="hide"></div>
+    <div id="pv-reg" class="hide"></div>
     <div id="pv-classement">
     <div id="next-live"></div>
     <div id="hero-live"></div>
@@ -566,12 +570,14 @@ async function loadPublic(){
   $("#hist-bar").classList.toggle("hide", pubMode!=="hist");
   $("#pv-cal").classList.toggle("hide", pubMode!=="cal");
   $("#pv-niv").classList.toggle("hide", pubMode!=="niv");
-  $("#pv-classement").classList.toggle("hide", pubMode==="cal" || pubMode==="niv");
+  $("#pv-reg").classList.toggle("hide", pubMode!=="reg");
+  $("#pv-classement").classList.toggle("hide", ["cal","niv","reg"].includes(pubMode));
   document.querySelectorAll(".ptabs .tab").forEach(b=>b.classList.toggle("on", b.dataset.p===pubMode));
   $("#hero-live").innerHTML = pubMode==="live" ? heroHTML() : "";
   $("#next-live").innerHTML = "";
   if(pubMode==="live") store.plateaux().then(l=>{ if(pubMode==="live") renderProchain(l); }).catch(e=>console.error(e));
   if(pubMode==="niv"){ renderNiveaux(); return; }
+  if(pubMode==="reg"){ renderReglement(); return; }
   if(pubMode==="cal"){ await renderCalendrier(); return; }
   if(pubMode==="hist"){
     const list = await store.archives();
@@ -663,7 +669,30 @@ function renderNiveaux(){
         ${prev ? '<p class="niv-note"><span class="new">Nouveau</span> = ce qui change par rapport au niveau précédent.</p>' : ""}
       </div>
     </div>
+    <p class="src">Taille des terrains, changements de couleur, niveau de départ et Plateau Final : voir l'onglet <a href="#" data-reg>📋 Règlement</a>.</p>`;
+  $("#pv-niv").querySelectorAll(".lv").forEach(b=>b.onclick=()=>{ nivSel=+b.dataset.n; renderNiveaux(); });
+  $("#pv-niv").querySelector("[data-reg]").onclick = e => { e.preventDefault(); pubMode = "reg"; loadPublic().catch(x=>console.error(x)); window.scrollTo(0,0); };
+  $("#pv-niv").querySelectorAll("[data-go]").forEach(b=>b.onclick=()=>{ nivSel=Math.max(0,Math.min(8,nivSel+ +b.dataset.go)); renderNiveaux(); });
+}
+function renderReglement(){
+  $("#pv-reg").innerHTML = `
     <div class="info-grid">
+      <div class="card"><h3>📏 Terrain et matchs</h3>
+        <ul><li>Terrain de 4,5 m × 9 m, 2 terrains par filet.</li>
+        <li>Filet à 2,30 m en 1 contre 1, à 2,10 m en 2 contre 2.</li>
+        <li>Matchs de 3 minutes ; en cas d'égalité, un point supplémentaire est joué.</li>
+        <li>L'engagement n'est qu'une mise en jeu : ballon haut et au centre, on peut s'avancer, un engagement raté se rejoue, et il alterne entre les 2 joueurs.</li>
+        <li>Sur chaque plateau, poules par couleur : tout le monde se rencontre, et ceux qui ne jouent pas arbitrent.</li></ul>
+      </div>
+      <div class="card"><h3>🚀 Niveau de départ</h3>
+        <ul><li><b>Tout nouvel enfant débute au niveau Blanc.</b></li>
+        <li>S'il le souhaite, il peut d'abord faire un ou plusieurs plateaux au niveau <b>Vert</b> (facultatif).</li>
+        <li><b>Le niveau atteint en fin de saison est conservé</b> pour la saison suivante : l'enfant ne redémarre pas au Blanc.</li></ul>
+        <div class="depart-exc"><b>Seulement 2 exceptions</b>, décidées par l'éducateur du club selon les aptitudes de l'enfant :
+          <ul><li>un enfant <b>M11</b> peut démarrer directement au niveau <b>Jaune</b> ;</li>
+          <li>un enfant <b>M13</b> peut démarrer directement au niveau <b>Bleu</b>.</li></ul>
+          Dans tous les autres cas, le départ se fait au Blanc.</div>
+      </div>
       <div class="card"><h3>🌈 Changer de couleur</h3>
         <p><b>Vert → Blanc :</b> au choix de l'éducateur.</p>
         <p><b>Jusqu'au niveau Orange</b>, il faut :</p>
@@ -674,20 +703,6 @@ function renderNiveaux(){
         <ul><li>gagner 100 % de ses matchs sur un plateau ;</li><li>ou gagner 66 % de ses matchs lors de 2 plateaux.</li></ul>
         <p class="niv-note"><span class="half h-jaune" style="display:inline-block;vertical-align:-3px"></span> <b>Demi-passage :</b> s'il ne manque qu'une victoire pour atteindre 66 %, le demi-passage est validé après 2 plateaux.</p>
       </div>
-      <div class="card"><h3>🚀 Niveau de départ</h3>
-        <ul><li>Par défaut, tout nouvel enfant débute au niveau <b>Blanc</b>.</li>
-        <li>Ceux qui le souhaitent peuvent faire un ou plusieurs plateaux au niveau <b>Vert</b> avant.</li>
-        <li>Un M11 peut démarrer directement au <b>niveau Jaune</b>, un M13 au <b>niveau Bleu</b>.</li>
-        <li>L'éducateur du club choisit le niveau de départ, selon les aptitudes de l'enfant.</li>
-        <li><b>Le niveau atteint en fin de saison est conservé</b> pour la saison suivante.</li></ul>
-      </div>
-      <div class="card"><h3>📏 Terrain et matchs</h3>
-        <ul><li>Terrain de 4,5 m × 9 m, 2 terrains par filet.</li>
-        <li>Filet à 2,30 m en 1 contre 1, à 2,10 m en 2 contre 2.</li>
-        <li>Matchs de 3 minutes ; en cas d'égalité, un point supplémentaire est joué.</li>
-        <li>L'engagement n'est qu'une mise en jeu : ballon haut et au centre, on peut s'avancer, un engagement raté se rejoue, et il alterne entre les 2 joueurs.</li>
-        <li>Sur chaque plateau, poules par couleur : tout le monde se rencontre, et ceux qui ne jouent pas arbitrent.</li></ul>
-      </div>
       <div class="card"><h3>🏆 Plateau Final et récompenses</h3>
         <ul><li>Organisé par le Comité sur la journée, il compte comme un double plateau.</li>
         <li>Chaque enfant présent reçoit un tee-shirt de la couleur atteinte !</li>
@@ -695,9 +710,7 @@ function renderNiveaux(){
         <li>Récompense pour les enfants ayant le plus de changements de couleur, et trophée pour ceux qui ont participé à plus de 80 % des plateaux.</li></ul>
       </div>
     </div>
-    <p class="src">D'après le règlement du Pitchoun’ Volley – Commission Baby et Mini Volley du Var.</p>`;
-  $("#pv-niv").querySelectorAll(".lv").forEach(b=>b.onclick=()=>{ nivSel=+b.dataset.n; renderNiveaux(); });
-  $("#pv-niv").querySelectorAll("[data-go]").forEach(b=>b.onclick=()=>{ nivSel=Math.max(0,Math.min(8,nivSel+ +b.dataset.go)); renderNiveaux(); });
+    <p class="src">D'après le règlement du Pitchoun’ Volley – Commission Baby et Mini Volley du Var. Le détail de chaque niveau est dans l'onglet « Les niveaux de jeu ».</p>`;
 }
 /* ---------------- Calendrier public ---------------- */
 const dLocal = s => { if(!s) return null; const [y,m,d] = s.split("-").map(Number); return new Date(y, m-1, d); };
@@ -1122,6 +1135,9 @@ Object.assign(store, {
     const {data,error} = await sb.from("pitchoun_inscriptions").select("contact_email"); if(error) throw error; return data.map(x=>x.contact_email);
   },
   // adresses des clubs : fiches clubs de la Facturation (mot de passe commun du Comité)
+  // mails de rappel déjà envoyés (table comite_rappels du site du Comité, cle « pit:<id> ») : affichés dans l'Espace Comité
+  async rappels(pwd, cles){ if(DEMO || !pwd) return {}; const {data,error} = await sb.rpc("comite_rappels_lire",{pwd, p_cles:cles}); if(error) throw error; return data || {}; },
+  async rappelEnvoye(pwd, cles){ if(DEMO || !pwd) return {}; const {data,error} = await sb.rpc("comite_rappel_envoye",{pwd, p_cles:cles}); if(error) throw error; return data || {}; },
   async mailsClubs(pwd){
     if(DEMO) return {};
     const {data,error} = await sb.rpc("chp_admin_mails",{pwd}); if(error) throw new Error(/refus/i.test(error.message) ? "Mot de passe incorrect" : error.message); return data || {};
@@ -1188,12 +1204,15 @@ async function renderRappel(){
   const codes = new Set(A.clubs.map(c=>String(c.code).toUpperCase()));
   const duFac = clubsFac ? Object.entries(clubsFac).filter(([c])=>tousClubs || codes.has(String(c).toUpperCase())).map(([,m])=>m) : [];
   const auto = adresses(duFac.concat(contacts, list.map(x=>x.email)));
+  let envoi = null; try{ envoi = (await store.rappels(store.adminPwd(), ["pit:"+p.id]))["pit:"+p.id] || null; }catch(e){ console.warn(e); }
+  const quand = envoi ? new Date(envoi.le).toLocaleString("fr-FR",{weekday:"long",day:"numeric",month:"long",hour:"2-digit",minute:"2-digit"}) : "";
   const manque = [!p.heure && "l'heure", !p.lieu && !p.ville && "le lieu", !p.date_limite && "la date limite d'inscription"].filter(Boolean);
   $("#view").innerHTML = `<div class="card rap">
     <h3 style="margin:0">Mail de rappel du prochain plateau</h3>
     <p class="muted" style="margin:4px 0 0">Mail aux clubs, avec le lien d'inscription en ligne. Le texte est proposé d'après le calendrier : tu peux le modifier avant de l'ouvrir dans Gmail.</p>
     <label for="rp-pl">Plateau</label>
     <select id="rp-pl">${avenir.map(x=>`<option value="${x.id}" ${x.id===RAP?"selected":""}>${esc(plNom(list,list.indexOf(x))+" – "+plLabel(x))}</option>`).join("")}</select>
+    ${envoi ? `<div class="banner" style="margin:12px 0 0;background:#e7f6ec;border-color:#9fd5b0;color:#11672f">✓ Mail de rappel déjà envoyé le ${esc(quand)}${envoi.nb>1?` (${envoi.nb} envois)`:""}.</div>` : `<div class="banner" style="margin:12px 0 0">Le mail de rappel de ce plateau n'a pas encore été envoyé.</div>`}
     ${manque.length?`<div class="banner" style="margin:12px 0 0">Il manque ${esc(manque.join(", "))} pour ce plateau : complète l'onglet « Calendrier » avant d'envoyer le rappel.</div>`:""}
     ${plOpen(p)?"":`<div class="banner" style="margin:12px 0 0">Les inscriptions en ligne ne sont pas ouvertes pour ce plateau (date limite absente ou dépassée).</div>`}
     <label>Destinataires en Cci (${auto.length} adresse${auto.length>1?"s":""} : ${clubsFac?"fiches clubs de la Facturation, ":""}contacts des inscriptions de la saison et clubs organisateurs)</label>
@@ -1222,7 +1241,10 @@ async function renderRappel(){
     catch(e){ setSave("err","⚠ "+e.message); }
   };
   $("#rp-copy").onclick = async () => { try{ await navigator.clipboard.writeText(tous().join(", ")); setSave("ok",`✓ ${tous().length} adresses copiées`); }catch(e){ setSave("err","⚠ Copie impossible"); } };
-  $("#rp-go").onclick = () => gmailMisEnForme({bcc:tous().join(","), su:$("#rp-su").value, body:$("#rp-body").value});
+  $("#rp-go").onclick = async () => {
+    await gmailMisEnForme({bcc:tous().join(","), su:$("#rp-su").value, body:$("#rp-body").value});
+    try{ await store.rappelEnvoye(store.adminPwd(), ["pit:"+p.id]); }catch(e){ console.warn("Rappel non noté :", e.message); }
+  };
 }
 /* ---------------- Inscriptions en cours (admin) ---------------- */
 let INSA = null;
@@ -1983,6 +2005,7 @@ async function valSave(){
 }
 
 async function route(){
+  if(location.hash.startsWith("#admin/")){ tab = "#" + location.hash.slice(7); history.replaceState(null, "", "#admin"); }
   const h = location.hash, adm = h==="#admin", ins = h.startsWith("#inscription/"), org = h==="#organisateur";
   $("#public").classList.toggle("hide", adm||ins||org); $("#admin").classList.toggle("hide", !adm);
   $("#inscr").classList.toggle("hide", !ins); $("#orga").classList.toggle("hide", !org);
