@@ -1204,7 +1204,9 @@ async function renderRappel(){
   let clubsFac = loc.get("pit_rappel_clubs", null); const extra = loc.get("pit_rappel_extra", "");
   if(!clubsFac && store.adminPwd()){ try{ clubsFac = await store.mailsClubs(store.adminPwd()); loc.set("pit_rappel_clubs", clubsFac); }catch(e){ console.warn(e); } }
   const duFac = clubsFac ? Object.values(clubsFac) : [];
-  const auto = adresses(duFac.concat(contacts, list.map(x=>x.email)));
+  // adresses du Comité retirées des destinataires (demande de Clément du 30/11/2026)
+  const EXCLUES = ["volley83@gmail.com", "clement.robeau@gmail.com"];
+  const auto = adresses(duFac.concat(contacts, list.map(x=>x.email))).filter(m=>!EXCLUES.includes(m));
   let envoi = null; try{ envoi = (await store.rappels(store.adminPwd(), ["pit:"+p.id]))["pit:"+p.id] || null; }catch(e){ console.warn(e); }
   const quand = envoi ? new Date(envoi.le).toLocaleString("fr-FR",{weekday:"long",day:"numeric",month:"long",hour:"2-digit",minute:"2-digit"}) : "";
   const manque = [!p.heure && "l'heure", !p.lieu && !p.ville && "le lieu", !p.date_limite && "la date limite d'inscription"].filter(Boolean);
