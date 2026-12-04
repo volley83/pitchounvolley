@@ -1826,15 +1826,19 @@ async function mailCodeOrgaPit(p, code, list){
   const jour = fmtD(d,{weekday:"long",day:"numeric",month:"long"});
   const ou = [p.lieu, p.ville].filter(Boolean).join(", ");
   const url = SITE_URL + "#organisateur";
-  const su = `Pitchoun' Volley – ${cap1(nom)} du ${jour}${p.ville?" à "+p.ville:""} : votre code organisateur`;
+  const su = `Pitchoun' Volley – ${cap1(nom)} du ${jour}${p.ville?" à "+p.ville:""} : gestion de votre plateau`;
   const body = `Bonjour,
 
 Vous organisez le ${nom.toLowerCase()==="plateau final"?"Plateau Final":nom.toLowerCase()} de Pitchoun' Volley le ${jour}${hMail(p.heure)?" à "+hTxt(hMail(p.heure)):""}${ou?" ("+ou+")":""}. Merci pour votre accueil !
 
-Votre code organisateur : ${code}
+Tout se gère depuis votre espace club du Comité (à ne pas confondre avec l'espace club du site fédéral) :
+https://volley83.fr/espace-club/
+Connectez-vous avec votre n° de club et votre mot de passe, puis, dans la carte « Plateaux Pitchoun' », cliquez sur le plateau : vous arrivez directement dans son espace organisateur, sans code à saisir.
 
-Avec ce code, connectez-vous à l'espace organisateur (choisissez le plateau, puis saisissez le code) :
-${url}
+Si c'est un éducateur ou un bénévole qui s'occupe du plateau, vous pouvez lui créer un « accès organisateur » (carte « Accès organisateur » de votre espace club) : c'est un second mot de passe qui donne accès uniquement aux tournois et plateaux que vous organisez (pas aux factures ni au reste de l'espace club).
+
+Si besoin, l'espace organisateur reste aussi accessible directement avec le code du plateau : ${code}
+${url} (choisissez le plateau, puis saisissez le code)
 
 AVANT LE PLATEAU, vous y trouverez :
 - la liste des enfants inscrits, mise à jour en direct${lim?` jusqu'à la clôture des inscriptions (${fmtD(lim,{weekday:"long",day:"numeric",month:"long"})} au soir)`:""}, classés par couleur (une poule par couleur) avec le nombre d'enfants par club ;
@@ -1843,7 +1847,7 @@ AVANT LE PLATEAU, vous y trouverez :
 Si un club vous prévient qu'un enfant ne viendra pas, vous pourrez le retirer de la liste le jour du plateau (✕). Un enfant qui se présente sans être inscrit s'ajoute avec « + Ajouter un enfant ».
 
 APRÈS LE PLATEAU :
-- reconnectez-vous avec le même code ;
+- reconnectez-vous (espace club, ou avec le code) ;
 - saisissez pour chaque enfant le nombre de matchs gagnés et joués${S===2?", pour le matin et pour l'après-midi":" (total de la journée)"}, et retirez les absents ;
 - cliquez sur « Envoyer les résultats au Comité ».
 Vous pouvez encore corriger les résultats tant que le Comité ne les a pas validés. Le Comité vérifie ensuite les changements de couleur, puis les classements sont mis à jour sur le site.
